@@ -393,6 +393,7 @@ const CRISIL_PROGRAM_RATINGS={
   'cd|INDIAN BANK':{rating:'CRISIL A1+',asOf:'02-Dec-2026',url:'https://www.crisilratings.com/mnt/winshare/Ratings/RatingList/RatingDocs/IndianBank_December%2002_%202026_RR_411559.html'},
   'cd|AXIS BANK':{rating:'CRISIL A1+',asOf:'13-Jul-2026',url:'https://www.crisilratings.com/mnt/winshare/Ratings/RatingList/RatingDocs/AxisBankLimited_July%2013_%202026_RR_378479.html'},
   'cd|PUNJAB NATIONAL BANK':{rating:'CRISIL A1+',asOf:'12-Dec-2025',url:'https://www.crisilratings.com/mnt/winshare/Ratings/RatingList/RatingDocs/PunjabNationalBank_December%2012_%202025_RR_384839.html'},
+  'cd|NATIONAL BANK FOR AGRICULTURE AND RURAL DEVELOPMENT':{rating:'CRISIL A1+',asOf:'05-Aug-2026',url:'https://www.crisilratings.com/mnt/winshare/Ratings/RatingList/RatingDocs/NationalBankForAgricultureandRuralDevelopment_August%2005_%202026_RR_398661.html'},
   'cd|SMALL INDUSTRIES DEVELOPMENT BANK OF INDIA':{rating:'CRISIL A1+',asOf:'06-Oct-2026',url:'https://www.crisilratings.com/mnt/winshare/Ratings/RatingList/RatingDocs/SmallIndustriesDevelopmentBankofIndia_October%2006_%202026_RR_406161.html'},
   'cd|KOTAK MAHINDRA BANK':{rating:'CRISIL A1+',asOf:'06-Apr-2026',url:'https://www.crisilratings.com/mnt/winshare/Ratings/RatingList/RatingDocs/KotakMahindraBankLimited_April%2006_%202026_RR_390924.html'},
   'cd|CANARA BANK':{rating:'CRISIL A1+',asOf:'18-Feb-2026',url:'https://www.crisilratings.com/mnt/winshare/Ratings/RatingList/RatingDocs/CanaraBank_February%2018_%202026_RR_388733.html'},
@@ -808,7 +809,14 @@ function groupIssues(rows){
 
 function ratingFor(type,issuer){
   const key=String(issuer||'').toUpperCase().replace(/[^A-Z0-9]+/g,' ').trim();
-  return CRISIL_PROGRAM_RATINGS[`${type}|${key}`]||ALTERNATE_PROGRAM_RATINGS[`${type}|${key}`]||null;
+  const exact=CRISIL_PROGRAM_RATINGS[`${type}|${key}`]||ALTERNATE_PROGRAM_RATINGS[`${type}|${key}`];
+  if(exact)return exact;
+  // F-TRAC issuer labels vary slightly between exports; resolve common labels
+  // to the same rated CD programme without falling back to unrelated ratings.
+  if(type==='cd'&&(/\bNABARD\b/.test(key)||key.includes('NATIONAL BANK FOR AGRICULTURE'))){
+    return CRISIL_PROGRAM_RATINGS['cd|NATIONAL BANK FOR AGRICULTURE AND RURAL DEVELOPMENT'];
+  }
+  return null;
 }
 
 function renderRatingComparison(type){
