@@ -147,6 +147,24 @@ body{font-family:'Inter',var(--font-sans);color:#0F172A;background:#fff}
 /* ── TABLE ── */
 .tbl-wrap{border:1px solid #E2E8F0;border-radius:14px;overflow:hidden;box-shadow:0 1px 3px rgba(15,23,42,0.04)}
 .tbl-scroll{overflow:auto;max-height:420px}
+.rating-section{margin:1.1rem 0 1.5rem;background:#fff;border:1px solid #E2E8F0;border-radius:14px;padding:1.1rem 1.15rem;box-shadow:0 1px 3px rgba(15,23,42,0.04)}
+.rating-heading{font-size:16px;font-weight:800;color:#0F172A;letter-spacing:-.01em}
+.rating-note{font-size:12px;color:#64748B;line-height:1.5;margin:.3rem 0 .8rem}
+.rating-scroll{overflow:auto;max-height:460px;border:1px solid #E2E8F0;border-radius:10px}
+.rating-table{width:100%;min-width:980px;border-collapse:collapse;font-size:12px;table-layout:auto}
+.rating-table th{position:sticky;top:0;background:#1E40AF;color:#fff;font-size:10.5px;letter-spacing:.035em;text-transform:uppercase;white-space:nowrap;padding:10px 9px;text-align:left}
+.rating-table td{padding:8px 9px;border-bottom:1px solid #F1F5F9;vertical-align:top;text-align:left;color:#0F172A}
+.rating-table tbody tr:nth-child(even){background:#F8FAFC}
+.rating-table tbody tr:hover{background:#EFF6FF}
+.rating-table .num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.rating-table .issuer{font-weight:700;min-width:180px}
+.rating-table .paper-id{font-size:10.5px;color:#64748B;white-space:nowrap}
+.rating-badge{display:inline-flex;align-items:center;padding:3px 8px;border-radius:999px;background:#DBEAFE;color:#1E40AF;font-weight:800;white-space:nowrap}
+.rating-missing{color:#64748B;font-weight:600}
+.rating-source{display:inline-block;margin-top:3px;color:#1D4ED8;font-size:10.5px;font-weight:700;text-decoration:none}
+.rating-source:hover{text-decoration:underline}
+.delta-up{color:#B91C1C!important;font-weight:800!important}.delta-down{color:#047857!important;font-weight:800!important}.delta-flat{color:#64748B!important;font-weight:700!important}
+.rating-empty{padding:1rem;color:#64748B;font-size:12.5px}
 table{width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed}
 thead th{background:linear-gradient(180deg,#1D4ED8,#1E40AF);color:#fff;font-weight:700;font-size:11.5px;padding:11px 10px;position:sticky;top:0;text-align:center;white-space:nowrap;letter-spacing:.03em;text-transform:uppercase}
 tbody tr:nth-child(even){background:#F8FAFC}
@@ -267,6 +285,11 @@ tbody td.name{text-align:left;padding-left:14px;font-weight:600}
       <div class="chart-card" id="curve-cd"></div>
       <div class="chart-card" id="vol-cd"></div>
     </div>
+    <section class="rating-section" id="rating-section-cd" style="display:none" aria-labelledby="rating-title-cd">
+      <h2 class="rating-heading" id="rating-title-cd">CRISIL credit rating &amp; daily yield comparison</h2>
+      <p class="rating-note" id="rating-note-cd">CRISIL short-term rating for the CD programme. Yields are volume-weighted by issue; Δ yield (bps) = today minus previous trading day. Issues are matched by ISIN and maturity.</p>
+      <div class="rating-scroll"><table class="rating-table"><thead id="rating-head-cd"></thead><tbody id="rating-rows-cd"></tbody></table></div>
+    </section>
     <div class="toolbar" id="tb-cd" style="display:none">
       <input type="text" id="search-cd" placeholder="Search issuer…">
       <select id="sort-cd">
@@ -305,6 +328,11 @@ tbody td.name{text-align:left;padding-left:14px;font-weight:600}
       <div class="chart-card" id="curve-cp"></div>
       <div class="chart-card" id="vol-cp"></div>
     </div>
+    <section class="rating-section" id="rating-section-cp" style="display:none" aria-labelledby="rating-title-cp">
+      <h2 class="rating-heading" id="rating-title-cp">CRISIL credit rating &amp; daily yield comparison</h2>
+      <p class="rating-note" id="rating-note-cp">CRISIL short-term rating for the CP programme. Yields are volume-weighted by issue; Δ yield (bps) = today minus previous trading day. Issues are matched by ISIN and maturity.</p>
+      <div class="rating-scroll"><table class="rating-table"><thead id="rating-head-cp"></thead><tbody id="rating-rows-cp"></tbody></table></div>
+    </section>
     <div class="toolbar" id="tb-cp" style="display:none">
       <input type="text" id="search-cp" placeholder="Search issuer…">
       <select id="sort-cp">
@@ -354,8 +382,39 @@ tbody td.name{text-align:left;padding-left:14px;font-weight:600}
 <script>
 const state={cd:[],cp:[]};
 const tenors={cd:[],cp:[]};
+const priorState={cd:[],cp:[]};
 const MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 let serverMode=true;   // false once the user falls back to a manual upload
+let comparisonDate='', comparisonPreviousDate='';
+
+// Instrument-program short-term ratings (not the issuer's long-term rating).
+// CRISIL sources are linked per issuer; missing values remain explicit.
+const CRISIL_PROGRAM_RATINGS={
+  'cd|INDIAN BANK':{rating:'CRISIL A1+',asOf:'02-Dec-2026',url:'https://www.crisilratings.com/mnt/winshare/Ratings/RatingList/RatingDocs/IndianBank_December%2002_%202026_RR_411559.html'},
+  'cd|AXIS BANK':{rating:'CRISIL A1+',asOf:'13-Jul-2026',url:'https://www.crisilratings.com/mnt/winshare/Ratings/RatingList/RatingDocs/AxisBankLimited_July%2013_%202026_RR_378479.html'},
+  'cd|PUNJAB NATIONAL BANK':{rating:'CRISIL A1+',asOf:'12-Dec-2025',url:'https://www.crisilratings.com/mnt/winshare/Ratings/RatingList/RatingDocs/PunjabNationalBank_December%2012_%202025_RR_384839.html'},
+  'cd|SMALL INDUSTRIES DEVELOPMENT BANK OF INDIA':{rating:'CRISIL A1+',asOf:'06-Oct-2026',url:'https://www.crisilratings.com/mnt/winshare/Ratings/RatingList/RatingDocs/SmallIndustriesDevelopmentBankofIndia_October%2006_%202026_RR_406161.html'},
+  'cd|KOTAK MAHINDRA BANK':{rating:'CRISIL A1+',asOf:'06-Apr-2026',url:'https://www.crisilratings.com/mnt/winshare/Ratings/RatingList/RatingDocs/KotakMahindraBankLimited_April%2006_%202026_RR_390924.html'},
+  'cd|CANARA BANK':{rating:'CRISIL A1+',asOf:'18-Feb-2026',url:'https://www.crisilratings.com/mnt/winshare/Ratings/RatingList/RatingDocs/CanaraBank_February%2018_%202026_RR_388733.html'},
+  'cd|PUNJAB AND SIND BANK':{rating:null,asOf:'09-Dec-2026',note:'No CRISIL short-term CD programme rating was listed in the CRISIL rating information checked.',url:'https://www.crisilratings.com/en/home/our-business/ratings/newsletters/2026/october/rating-actions.html'},
+  'cd|UNION BANK OF INDIA':{rating:null,asOf:'09-Dec-2026',note:'CRISIL listed long-term ratings, but no short-term CD programme rating, in its current factsheet.',url:'https://www.crisilratings.com/en/home/our-business/ratings/company-factsheet.UNIBNKI.html'},
+  'cd|BANK OF BARODA':{rating:null,asOf:'09-Dec-2026',note:'No CRISIL short-term CD programme rating was listed in the CRISIL rating information checked.',url:'https://www.crisilratings.com/en/home/our-business/ratings/newsletters/2026/february/rating-actions.html'},
+  'cd|HDFC BANK':{rating:null,asOf:'09-Dec-2026',note:'The bank lists CARE and India Ratings for its CD programme; CRISIL has no CD programme rating listed.',url:'https://www.hdfc.bank.in/about-us/ratings'},
+  'cd|ICICI BANK':{rating:null,asOf:'09-Dec-2026',note:'The bank lists CARE and ICRA for its CD programme; CRISIL has no CD programme rating listed.',url:'https://www.icici.bank.in/about-us/credit-rating'},
+
+  'cp|AXIS SECURITIES':{rating:'CRISIL A1+',asOf:'23-Apr-2026',url:'https://www.crisilratings.com/mnt/winshare/Ratings/RatingList/RatingDocs/AxisSecuritiesLimited_April%2023_%202026_RR_393761.html'},
+  'cp|BAJAJ FINANCIAL SECURITIES':{rating:'CRISIL A1+',asOf:'22-Oct-2026',url:'https://www.crisilratings.com/mnt/winshare/Ratings/RatingList/RatingDocs/BajajFinancialSecuritiesLimited_October%2022_%202026_RR_407347.html'},
+  'cp|BIRLA GROUP HOLDINGS':{rating:'CRISIL A1+',asOf:'26-Nov-2026',url:'https://www.crisilratings.com/mnt/winshare/Ratings/RatingList/RatingDocs/BirlaGroupHoldingsPrivateLimited_November%2026_%202026_RR_409072.html'},
+  'cp|EXPORT IMPORT BANK OF INDIA':{rating:'CRISIL A1+',asOf:'04-Jun-2026',url:'https://www.crisilratings.com/mnt/winshare/Ratings/RatingList/RatingDocs/ExportImportBankofIndia_June%2004_%202026_RR_397965.html'},
+  'cp|GODREJ HOUSING FINANCE':{rating:'CRISIL A1+',asOf:'21-Oct-2026',url:'https://www.crisilratings.com/mnt/winshare/Ratings/RatingList/RatingDocs/GodrejHousingFinanceLimited_October%2021_%202026_RR_406306.html'},
+  'cp|HDFC SECURITIES':{rating:'CRISIL A1+',asOf:'14-Jul-2026',url:'https://www.crisilratings.com/mnt/winshare/Ratings/RatingList/RatingDocs/HDFCSecuritiesLimited_July%2014_%202026_RR_399255.html'},
+  'cp|HINDUSTAN PETROLEUM':{rating:'CRISIL A1+',asOf:'27-Oct-2026',url:'https://www.crisilratings.com/mnt/winshare/Ratings/RatingList/RatingDocs/HindustanPetroleumCorporationLimited_October%2027_%202026_RR_406294.html'},
+  'cp|ICICI SECURITIES':{rating:'CRISIL A1+',asOf:'25-Sep-2026',url:'https://www.crisilratings.com/mnt/winshare/Ratings/RatingList/RatingDocs/ICICISecuritiesLimited_September%2025_%202026_RR_405853.html'},
+  'cp|NATIONAL BANK FOR AGRICULTURE AND RURAL DEVELOPMENT':{rating:'CRISIL A1+',asOf:'05-Aug-2026',url:'https://www.crisilratings.com/mnt/winshare/Ratings/RatingList/RatingDocs/NationalBankForAgricultureandRuralDevelopment_August%2005_%202026_RR_398661.html'},
+  'cp|RELIANCE INDUSTRIES':{rating:'CRISIL A1+',asOf:'25-Sep-2026',url:'https://www.crisilratings.com/mnt/winshare/Ratings/RatingList/RatingDocs/RelianceIndustriesLimited_September%2025_%202026_RR_405969.html'},
+  'cp|SBICAP SECURITIES':{rating:'CRISIL A1+',asOf:'29-Sep-2026',url:'https://www.crisilratings.com/mnt/winshare/Ratings/RatingList/RatingDocs/SBICAPSecuritiesLimited_September%2029_%202026_RR_406189.html'},
+  'cp|TITAN COMPANY':{rating:null,asOf:'01-Dec-2026',note:'No CRISIL short-term or CP programme rating was listed in the latest CRISIL rationale checked.',url:'https://www.crisilratings.com/mnt/winshare/Ratings/RatingList/RatingDocs/TitanCompanyLimited_December%2001_%202026_RR_410658.html'}
+};
 
 /* ─────────── data access ───────────
    One entry point for every read. On the local server it hits the Flask API;
@@ -422,10 +481,22 @@ async function loadFromServer(){
   setStatus(isStatic()?'Loading '+date+'…':'Loading '+date+' from the local database…','','ti-loader-2');
   try{
     const data=await apiGet(`/api/cdcp/${date}`);
+    comparisonDate=data.date||date;
+    comparisonPreviousDate=data.previous_date||'';
+    let previous=null;
+    if(comparisonPreviousDate){
+      try{previous=await apiGet(`/api/cdcp/${comparisonPreviousDate}`);}catch(e){previous=null;}
+    }
     let total=0;
     ['cd','cp'].forEach(type=>{
       const block=data[type]||{};
       state[type]=(block.rows||[]).map(r=>({
+        name:r.issuer, isin:r.isin,
+        maturity:isoToObj(r.maturity_date), dealDate:isoToObj(r.deal_date),
+        yield:r.yield_pct, qtm:r.amount_cr
+      }));
+      const priorBlock=previous&&previous[type]||{};
+      priorState[type]=(priorBlock.rows||[]).map(r=>({
         name:r.issuer, isin:r.isin,
         maturity:isoToObj(r.maturity_date), dealDate:isoToObj(r.deal_date),
         yield:r.yield_pct, qtm:r.amount_cr
@@ -605,6 +676,9 @@ function processFile(file,type){
         grouped[key].qtm+=r.qtm;
       });
       state[type]=Object.values(grouped);
+      priorState[type]=[];
+      comparisonDate='';
+      comparisonPreviousDate='';
       tenors[type]=computeTenors(state[type]);
       serverMode=false;
 
@@ -628,6 +702,7 @@ function processFile(file,type){
 function resetPanel(type){
   state[type]=[];tenors[type]=[];
   ['stats-','tenor-','tb-','tw-'].forEach(p=>document.getElementById(p+type).style.display='none');
+  document.getElementById('rating-section-'+type).style.display='none';
   document.getElementById('empty-'+type).style.display='';
   document.getElementById('msg-'+type).textContent='';
 }
@@ -693,6 +768,62 @@ function renderTable(type){
     <td>${r.qtm.toLocaleString('en-IN',{maximumFractionDigits:2})}</td>
   </tr>`).join('');
   setMsg(type,rows.length===state[type].length?`Showing ${rows.length} rows`:`Showing ${rows.length} of ${state[type].length} rows`);
+  renderRatingComparison(type);
+}
+
+function issueKey(row){
+  const maturity=dateKey(row.maturity);
+  return row.isin?`ISIN:${String(row.isin).toUpperCase()}|${maturity}`:
+    `NAME:${String(row.name||'').toUpperCase().replace(/[^A-Z0-9]+/g,' ').trim()}|${maturity}`;
+}
+
+function groupIssues(rows){
+  const groups=new Map();
+  (rows||[]).forEach(row=>{
+    const key=issueKey(row);
+    let group=groups.get(key);
+    if(!group){group={...row,volume:0,weighted:0,plainTotal:0,count:0};groups.set(key,group);}
+    const amount=Number(row.qtm)||0, y=Number(row.yield);
+    group.volume+=amount;
+    if(Number.isFinite(y)){group.weighted+=y*amount;group.plainTotal+=y;group.count++;}
+  });
+  return [...groups.entries()].map(([key,group])=>({
+    ...group,key,
+    yield:group.volume>0?group.weighted/group.volume:(group.count?group.plainTotal/group.count:null)
+  }));
+}
+
+function ratingFor(type,issuer){
+  const key=String(issuer||'').toUpperCase().replace(/[^A-Z0-9]+/g,' ').trim();
+  return CRISIL_PROGRAM_RATINGS[`${type}|${key}`]||null;
+}
+
+function renderRatingComparison(type){
+  const section=document.getElementById('rating-section-'+type);
+  const body=document.getElementById('rating-rows-'+type);
+  const head=document.getElementById('rating-head-'+type);
+  const rows=groupIssues(state[type]);
+  if(!rows.length){section.style.display='none';return;}
+  section.style.display='';
+  const todayLabel=fmtDate(isoToObj(comparisonDate))||fmtDate(rows[0].dealDate)||'Today';
+  const previousLabel=fmtDate(isoToObj(comparisonPreviousDate))||'previous trading day';
+  head.innerHTML=`<tr><th>Issuer</th><th>Paper</th><th>ISIN / maturity</th><th>CRISIL short-term programme rating</th><th class="num">Today yield (${esc(todayLabel)})</th><th class="num">Previous yield (${esc(previousLabel)})</th><th class="num">Spread / Δ yield (bps)</th></tr>`;
+  document.getElementById('rating-note-'+type).textContent=
+    `CRISIL short-term rating for the ${type.toUpperCase()} programme. Yields are volume-weighted by issue; Δ yield (bps) = today minus previous trading day. Issues are matched by ISIN and maturity; issuer + maturity is used only when ISIN is unavailable.`;
+  const prior=new Map(groupIssues(priorState[type]).map(row=>[row.key,row]));
+  rows.sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''))||dateTs(a.maturity)-dateTs(b.maturity));
+  body.innerHTML=rows.map(row=>{
+    const priorRow=prior.get(row.key);
+    const change=priorRow&&Number.isFinite(row.yield)&&Number.isFinite(priorRow.yield)
+      ?(row.yield-priorRow.yield)*100:null;
+    const deltaClass=change==null?'':change>0.05?'delta-up':change<-0.05?'delta-down':'delta-flat';
+    const rating=ratingFor(type,row.name);
+    const ratingCell=rating&&rating.rating
+      ?`<span class="rating-badge">${esc(rating.rating)}</span><br><a class="rating-source" href="${esc(rating.url)}" target="_blank" rel="noopener noreferrer" title="CRISIL rating source, ${esc(rating.asOf)}">CRISIL · ${esc(rating.asOf)}</a>`
+      :`<span class="rating-missing" title="${esc(rating&&rating.note||'No matching CRISIL programme rating is mapped for this issuer.')}">Not found</span>${rating&&rating.url?`<br><a class="rating-source" href="${esc(rating.url)}" target="_blank" rel="noopener noreferrer" title="${esc(rating.note||'CRISIL source')}">Check source · ${esc(rating.asOf||'')}</a>`:''}`;
+    const paperId=row.isin?esc(row.isin):'ISIN unavailable';
+    return `<tr><td class="issuer">${esc(row.name)}</td><td>${type.toUpperCase()}</td><td><div class="paper-id">${paperId}</div><div>${fmtDate(row.maturity)||'Maturity unavailable'}</div></td><td>${ratingCell}</td><td class="num">${Number.isFinite(row.yield)?row.yield.toFixed(4)+'%':'–'}</td><td class="num">${priorRow&&Number.isFinite(priorRow.yield)?priorRow.yield.toFixed(4)+'%':'No trade'}</td><td class="num ${deltaClass}">${change==null?'–':`${change>0?'+':''}${change.toFixed(1)}`}</td></tr>`;
+  }).join('');
 }
 
 function setMsg(type,txt){document.getElementById('msg-'+type).innerHTML='<i class="ti ti-info-circle" aria-hidden="true"></i> '+esc(txt);}
