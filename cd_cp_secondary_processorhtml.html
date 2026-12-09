@@ -286,8 +286,8 @@ tbody td.name{text-align:left;padding-left:14px;font-weight:600}
       <div class="chart-card" id="vol-cd"></div>
     </div>
     <section class="rating-section" id="rating-section-cd" style="display:none" aria-labelledby="rating-title-cd">
-      <h2 class="rating-heading" id="rating-title-cd">CRISIL credit rating &amp; daily yield comparison</h2>
-      <p class="rating-note" id="rating-note-cd">CRISIL short-term rating for the CD programme. Yields are volume-weighted by issue; Δ yield (bps) = today minus previous trading day. Issues are matched by ISIN and maturity.</p>
+      <h2 class="rating-heading" id="rating-title-cd">Credit rating &amp; daily yield comparison</h2>
+      <p class="rating-note" id="rating-note-cd">Programme ratings are matched to issuers in the displayed CD table. CRISIL is preferred, with other agencies used when needed. Yields compare today with the previous trading day.</p>
       <div class="rating-scroll"><table class="rating-table"><thead id="rating-head-cd"></thead><tbody id="rating-rows-cd"></tbody></table></div>
     </section>
     <div class="toolbar" id="tb-cd" style="display:none">
@@ -329,8 +329,8 @@ tbody td.name{text-align:left;padding-left:14px;font-weight:600}
       <div class="chart-card" id="vol-cp"></div>
     </div>
     <section class="rating-section" id="rating-section-cp" style="display:none" aria-labelledby="rating-title-cp">
-      <h2 class="rating-heading" id="rating-title-cp">CRISIL credit rating &amp; daily yield comparison</h2>
-      <p class="rating-note" id="rating-note-cp">CRISIL short-term rating for the CP programme. Yields are volume-weighted by issue; Δ yield (bps) = today minus previous trading day. Issues are matched by ISIN and maturity.</p>
+      <h2 class="rating-heading" id="rating-title-cp">Credit rating &amp; daily yield comparison</h2>
+      <p class="rating-note" id="rating-note-cp">Programme ratings are matched to issuers in the displayed CP table. CRISIL is preferred, with other agencies used when needed. Yields compare today with the previous trading day.</p>
       <div class="rating-scroll"><table class="rating-table"><thead id="rating-head-cp"></thead><tbody id="rating-rows-cp"></tbody></table></div>
     </section>
     <div class="toolbar" id="tb-cp" style="display:none">
@@ -413,7 +413,20 @@ const CRISIL_PROGRAM_RATINGS={
   'cp|NATIONAL BANK FOR AGRICULTURE AND RURAL DEVELOPMENT':{rating:'CRISIL A1+',asOf:'05-Aug-2026',url:'https://www.crisilratings.com/mnt/winshare/Ratings/RatingList/RatingDocs/NationalBankForAgricultureandRuralDevelopment_August%2005_%202026_RR_398661.html'},
   'cp|RELIANCE INDUSTRIES':{rating:'CRISIL A1+',asOf:'25-Sep-2026',url:'https://www.crisilratings.com/mnt/winshare/Ratings/RatingList/RatingDocs/RelianceIndustriesLimited_September%2025_%202026_RR_405969.html'},
   'cp|SBICAP SECURITIES':{rating:'CRISIL A1+',asOf:'29-Sep-2026',url:'https://www.crisilratings.com/mnt/winshare/Ratings/RatingList/RatingDocs/SBICAPSecuritiesLimited_September%2029_%202026_RR_406189.html'},
-  'cp|TITAN COMPANY':{rating:null,asOf:'01-Dec-2026',note:'No CRISIL short-term or CP programme rating was listed in the latest CRISIL rationale checked.',url:'https://www.crisilratings.com/mnt/winshare/Ratings/RatingList/RatingDocs/TitanCompanyLimited_December%2001_%202026_RR_410658.html'}
+  'cp|TATA CAPITAL HOUSING FINANCE':{rating:'CRISIL A1+',asOf:'06-Nov-2026',url:'https://www.crisilratings.com/mnt/winshare/Ratings/RatingList/RatingDocs/TataCapitalHousingFinanceLimited_November%2006_%202026_RR_409650.html'}
+};
+
+// Used only when no current CRISIL short-term rating for the instrument
+// programme is available. These are instrument-specific agency ratings.
+const ALTERNATE_PROGRAM_RATINGS={
+  'cd|PUNJAB AND SIND BANK':{rating:'[ICRA]A1+',agency:'ICRA',asOf:'20-Mar-2026',url:'https://www.icra.in/Credit_Perspective/Details?id=40719'},
+  'cd|UNION BANK OF INDIA':{rating:'IND A1+',agency:'India Ratings',asOf:'16-Jan-2026',url:'https://www.indiaratings.co.in/pressrelease/80873'},
+  'cd|BANK OF BARODA':{rating:'IND A1+',agency:'India Ratings',asOf:'27-Feb-2026',url:'https://www.indiaratings.co.in/pressrelease/lktk4neq1vwhsn4etvl371dd'},
+  'cd|HDFC BANK':{rating:'CARE A1+',agency:'CARE Ratings',asOf:'18-Aug-2026',url:'https://www.hdfc.bank.in/about-us/ratings'},
+  'cd|ICICI BANK':{rating:'[ICRA]A1+',agency:'ICRA',asOf:'23-Oct-2026',url:'https://www.icra.in/Rating/RatingDetails?CompanyName=ICICI+Bank+Limited'},
+  'cp|JULIUS BAER CAPITAL INDIA':{rating:'[ICRA]A1+',agency:'ICRA',asOf:'22-Oct-2026',url:'https://www.icra.in/Rating/RatingDetails?CompanyId=27368&CompanyName=Julius+Baer+Capital+%28India%29+Private+Limited'},
+  'cp|KOTAK SECURITIES':{rating:'[ICRA]A1+',agency:'ICRA',asOf:'15-Jul-2026',url:'https://www.icra.in/Credit_Perspective/Details?Id=37454'},
+  'cp|TITAN COMPANY':{rating:'CARE A1+',agency:'CARE Ratings',asOf:'10-Sep-2026',url:'https://nsearchives.nseindia.com/corporate/TITAN_11092026175302_SE_Intimation_credit_rating.pdf'}
 };
 
 /* ─────────── data access ───────────
@@ -795,7 +808,7 @@ function groupIssues(rows){
 
 function ratingFor(type,issuer){
   const key=String(issuer||'').toUpperCase().replace(/[^A-Z0-9]+/g,' ').trim();
-  return CRISIL_PROGRAM_RATINGS[`${type}|${key}`]||null;
+  return CRISIL_PROGRAM_RATINGS[`${type}|${key}`]||ALTERNATE_PROGRAM_RATINGS[`${type}|${key}`]||null;
 }
 
 function renderRatingComparison(type){
@@ -807,9 +820,9 @@ function renderRatingComparison(type){
   section.style.display='';
   const todayLabel=fmtDate(isoToObj(comparisonDate))||fmtDate(rows[0].dealDate)||'Today';
   const previousLabel=fmtDate(isoToObj(comparisonPreviousDate))||'previous trading day';
-  head.innerHTML=`<tr><th>Issuer</th><th>Paper</th><th>ISIN / maturity</th><th>CRISIL short-term programme rating</th><th class="num">Today yield (${esc(todayLabel)})</th><th class="num">Previous yield (${esc(previousLabel)})</th><th class="num">Spread / Δ yield (bps)</th></tr>`;
+  head.innerHTML=`<tr><th>Issuer</th><th>Paper</th><th>ISIN / maturity</th><th>Programme rating (agency)</th><th class="num">Today yield (${esc(todayLabel)})</th><th class="num">Previous yield (${esc(previousLabel)})</th><th class="num">Spread / Δ yield (bps)</th></tr>`;
   document.getElementById('rating-note-'+type).textContent=
-    `CRISIL short-term rating for the ${type.toUpperCase()} programme. Yields are volume-weighted by issue; Δ yield (bps) = today minus previous trading day. Issues are matched by ISIN and maturity; issuer + maturity is used only when ISIN is unavailable.`;
+    `Shows the latest located short-term rating for this ${type.toUpperCase()} programme: CRISIL first, then another rating agency when no CRISIL programme rating is listed. Only issuers in the table above are shown. Yields are volume-weighted by issue; Δ yield (bps) = today minus previous trading day. Issues match by ISIN and maturity; issuer + maturity is used only when ISIN is unavailable.`;
   const prior=new Map(groupIssues(priorState[type]).map(row=>[row.key,row]));
   rows.sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''))||dateTs(a.maturity)-dateTs(b.maturity));
   body.innerHTML=rows.map(row=>{
@@ -818,9 +831,10 @@ function renderRatingComparison(type){
       ?(row.yield-priorRow.yield)*100:null;
     const deltaClass=change==null?'':change>0.05?'delta-up':change<-0.05?'delta-down':'delta-flat';
     const rating=ratingFor(type,row.name);
+    const agency=rating&&(rating.agency||'CRISIL');
     const ratingCell=rating&&rating.rating
-      ?`<span class="rating-badge">${esc(rating.rating)}</span><br><a class="rating-source" href="${esc(rating.url)}" target="_blank" rel="noopener noreferrer" title="CRISIL rating source, ${esc(rating.asOf)}">CRISIL · ${esc(rating.asOf)}</a>`
-      :`<span class="rating-missing" title="${esc(rating&&rating.note||'No matching CRISIL programme rating is mapped for this issuer.')}">Not found</span>${rating&&rating.url?`<br><a class="rating-source" href="${esc(rating.url)}" target="_blank" rel="noopener noreferrer" title="${esc(rating.note||'CRISIL source')}">Check source · ${esc(rating.asOf||'')}</a>`:''}`;
+      ?`<span class="rating-badge">${esc(rating.rating)}</span><br><a class="rating-source" href="${esc(rating.url)}" target="_blank" rel="noopener noreferrer" title="${esc(agency)} programme rating, ${esc(rating.asOf)}">${esc(agency)} · ${esc(rating.asOf)}</a>`
+      :`<span class="rating-missing" title="No short-term programme rating was matched for this displayed issuer.">No rating found</span>`;
     const paperId=row.isin?esc(row.isin):'ISIN unavailable';
     return `<tr><td class="issuer">${esc(row.name)}</td><td>${type.toUpperCase()}</td><td><div class="paper-id">${paperId}</div><div>${fmtDate(row.maturity)||'Maturity unavailable'}</div></td><td>${ratingCell}</td><td class="num">${Number.isFinite(row.yield)?row.yield.toFixed(4)+'%':'–'}</td><td class="num">${priorRow&&Number.isFinite(priorRow.yield)?priorRow.yield.toFixed(4)+'%':'No trade'}</td><td class="num ${deltaClass}">${change==null?'–':`${change>0?'+':''}${change.toFixed(1)}`}</td></tr>`;
   }).join('');
