@@ -558,14 +558,6 @@ def build_report_page(bundle):
                           f'<td>{fx_range}</td><td>{html_mod.escape(str(fx.get("source") or "Manual"))}</td></tr>'
                           '</table></div>')
 
-        call, trep, volume = rep.get("call") or {}, rep.get("trep") or {}, rep.get("mm_volume") or {}
-        if any(x.get("ltr") is not None or x.get("weighted_avg") is not None for x in (call, trep)) or volume.get("total_crores") is not None:
-            blocks.insert(0, '<h3>Money Market Closing Summary</h3><div class="tblwrap"><table>'
-                          '<tr><th>Instrument</th><th>LTR</th><th>W.Avg</th><th>Total Volume (Cr)</th></tr>'
-                          f'<tr><td>CALL</td><td>{_fmt(call.get("ltr"), 2)}</td><td>{_fmt(call.get("weighted_avg"), 4)}</td><td>-</td></tr>'
-                          f'<tr><td>TREP</td><td>{_fmt(trep.get("ltr"), 2)}</td><td>{_fmt(trep.get("weighted_avg"), 4)}</td><td>-</td></tr>'
-                          f'<tr><td>Money Market Total</td><td>-</td><td>{_fmt(volume.get("weighted_avg"), 4)}</td><td>{_fmt(volume.get("total_crores"), 2)}</td></tr>'
-                          '</table></div>')
         kpis = []
         if fx.get("close"):
             kpis.append(("USD/INR", f"{fx['close']:.4f}"))
