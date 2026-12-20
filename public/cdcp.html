@@ -826,14 +826,18 @@ function renderRatingComparison(type){
   const section=document.getElementById('rating-section-'+type);
   const body=document.getElementById('rating-rows-'+type);
   const head=document.getElementById('rating-head-'+type);
-  const rows=groupIssues(state[type]);
-  if(!rows.length){section.style.display='none';return;}
+  // Filter only this comparison table; retain all trades in state and market summaries.
+  const rows=groupIssues(state[type]).filter(row=>{
+    const rating=ratingFor(type,row.name);
+    return !!(rating&&rating.rating&&String(rating.rating).trim()&&!/^(?:N\/?A|UNRATED|NO RATING FOUND|NOT AVAILABLE|RATING NOT AVAILABLE|[-–—])$/i.test(String(rating.rating).trim()));
+  });
+  if(!rows.length){body.innerHTML='';section.style.display='none';return;}
   section.style.display='';
   const todayLabel=fmtDate(isoToObj(comparisonDate))||fmtDate(rows[0].dealDate)||'Today';
   const previousLabel=fmtDate(isoToObj(comparisonPreviousDate))||'previous trading day';
   head.innerHTML=`<tr><th>Issuer</th><th>Paper</th><th>ISIN / maturity</th><th>Programme rating (agency)</th><th class="num">Today yield (${esc(todayLabel)})</th><th class="num">Previous yield (${esc(previousLabel)})</th><th class="num">Spread / Δ yield (bps)</th></tr>`;
   document.getElementById('rating-note-'+type).textContent=
-    `Shows the latest located short-term rating for this ${type.toUpperCase()} programme: CRISIL first, then another rating agency when no CRISIL programme rating is listed. Only issuers in the table above are shown. Yields are volume-weighted by issue; Δ yield (bps) = today minus previous trading day. Issues match by ISIN and maturity; issuer + maturity is used only when ISIN is unavailable.`;
+    `Shows the latest located short-term rating for this ${type.toUpperCase()} programme: CRISIL first, then another rating agency when no CRISIL programme rating is listed. Only issues with an available programme credit rating are shown; unrated or unmatched issues are excluded from this comparison only. Yields are volume-weighted by issue; Δ yield (bps) = today minus previous trading day. Issues match by ISIN and maturity; issuer + maturity is used only when ISIN is unavailable.`;
   const prior=new Map(groupIssues(priorState[type]).map(row=>[row.key,row]));
   rows.sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''))||dateTs(a.maturity)-dateTs(b.maturity));
   body.innerHTML=rows.map(row=>{
